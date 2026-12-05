@@ -1,1 +1,38 @@
-UPLOAD ONLY app.py and engine.py to the root of your existing GitHub repository, replacing the existing files. Keep data/, prepare.py and requirements.txt. Do not run prepare.py. Streamlit redeploys after committing. The expected existing files are data/universe.csv, data/history.parquet and data/prices.parquet. If these are only in Codespaces, preserve them and make them available to the deployment first. No database is included or downloaded by this update. Existing dependencies are unchanged. Historical coverage and results depend on your saved records. New prior-year ratios require matching prior-year statements; missing values remain missing. PMAN, PFD, SNOA, full F-score and long-horizon measures remain unavailable. Historical short results are simplified educational research, not executable returns. Syntax checked, not tested against your database.
+EQUITY SCREENING LAB — VISUAL REDESIGN
+====================================
+Use your EXISTING GitHub repository and fixed historical database.
+1. Extract the ZIP on your computer.
+2. On GitHub, open the repository connected to your Streamlit app.
+3. Choose Add file > Upload files and upload app.py and engine.py.
+   Replace both files at the repository root and commit to the main branch.
+4. Keep data/universe.csv, data/history.parquet and data/prices.parquet.
+   Keep prepare.py and requirements.txt. Do not run prepare.py again.
+5. Streamlit should redeploy the updated app after the commit. If the old
+   page still appears, use Manage app > Reboot app, or check the linked branch.
+
+No data files are supplied, fetched or modified. No contact information
+or API keys are needed. The app reads exactly the existing saved files.
+
+Four workspaces: Short Strategy, Long Strategy, Individual Stock Analysis,
+Investing Basics & Backtesting. The screeners have an explainable stage
+chart, adjustable directions and importance, numeric cutoffs that exclude
+missing values, optional industry demeaning, ratio analysis, and a complete
+historical portfolio with a research link and CSV export. Backtesting
+allows adjustable historical strategies, comparison examples, fees and
+period-by-period portfolio records. All outputs depend on your saved data.
+
+P/E defaults to lower positive multiples as the conventional undervaluation
+signal; you can reverse the direction in the customization panel.
+Full F-score is computed only from all nine available inputs. Partial checks
+are labeled separately. The original Altman Z is an estimate and the SNOA
+and ROC measures are simplified. PMAN, PFD, M-score and long-horizon book
+metrics are documented but not ranked without validated input data.
+
+Dependencies: existing Streamlit (1.35+), pandas, numpy, pyarrow; Altair
+comes with Streamlit. No new data fetching packages are needed.
+If your requirements.txt pins Streamlit below 1.35, update that entry.
+
+Verification: Python syntax and synthetic engine tests passed. The actual
+saved database was not shared here, and live Streamlit rendering was not
+available for verification. No synthetic companies are included or shown
+in the delivered app. Historical results are educational, not predictions.
