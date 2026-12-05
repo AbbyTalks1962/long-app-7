@@ -16,3 +16,34 @@ def backtest(h,p,metrics,high,cut,select,start,end):
  for y in range(start,end):
   a=pd.Timestamp(f'{y}-07-01'); b=pd.Timestamp(f'{y+1}-07-01'); s=snapshot(h,p,a); chosen=screen(s,metrics,high,cut,select); endp=p[(p.date<b)&(p.date>=b-pd.Timedelta(days=10))].sort_values('date').drop_duplicates('ticker',keep='last').set_index('ticker')['Adj Close']; ret=endp/s['Adj Close']-1; selected=ret.reindex(chosen.index); results.append({'Year':y,'Strategy':selected.mean() if selected.notna().all() else np.nan,'Universe':ret.mean(),'Selected':len(chosen),'Missing returns':int(selected.isna().sum())}); members.append(chosen.assign(Year=y,Return=selected).reset_index())
  return pd.DataFrame(results),pd.concat(members,ignore_index=True) if members else pd.DataFrame()
+
+# Additional ratios calculated only when underlying fields exist.
+_base_snapshot=snapshot
+def snapshot(h,p,date):
+ s=_base_snapshot(h,p,date)
+ def div(a,b): return a/b.where(b>0)
+ s['CFY']=div(s.cfo,s['Market cap']); s['FCFY']=div(s.cfo-s.capex.abs(),s['Market cap']) if 'capex' in s else np.nan
+ s['ROE']=div(s.net_income,s.equity); s['Margin']=div(s.ebit,s.sales); s['ROC']=div(s.ebit,s.total_assets-s.current_liab)
+ s['P/E']=s['P/E'].where(s.net_income>0)
+ return s.replace([np.inf,-np.inf],np.nan)
+
+def rank_screen(s, rules, cut=0, pct=15, gate='STA', gate_high=False):
+ required=list(rules)+([gate] if cut and gate not in rules else [])
+ eligible=s.dropna(subset=required).copy()
+ stage=eligible.sort_values(gate,ascending=not gate_high).head(int(np.ceil(len(eligible)*(1-cut/100)))) if cut else eligible.copy()
+ total=sum(w for high,w in rules.values())
+ stage['Score']=sum(stage[m].rank(pct=True,ascending=high)*w for m,(high,w) in rules.items())/total*100
+ stage=stage.sort_values('Score',ascending=False); stage['Rank']=range(1,len(stage)+1)
+ return eligible,stage,stage.head(int(np.ceil(len(stage)*pct/100))).copy()
+
+def experiment(h,p,rules,cut,pct,short,dates,gate='STA',gate_high=False):
+ rows=[]; members=[]
+ for a,b in zip(dates,dates[1:]):
+  s=snapshot(h,p,a); eligible,stage,f=rank_screen(s,rules,cut,pct,gate,gate_high)
+  end=p[(p.date<b)&(p.date>=b-pd.Timedelta(days=10))].sort_values('date').drop_duplicates('ticker').set_index('ticker')['Adj Close']
+  # last observation per ticker
+  end=p[(p.date<b)&(p.date>=b-pd.Timedelta(days=10))].sort_values('date').drop_duplicates('ticker',keep='last').set_index('ticker')['Adj Close']
+  r=end/s['Adj Close']-1; rr=r.reindex(f.index); bench=r.reindex(eligible.index)
+  rows.append({'Period end':b,'Strategy':(-1 if short else 1)*rr.mean() if len(rr) and rr.notna().all() else np.nan,'Universe':bench.mean(),'Selected':len(f),'Missing returns':rr.isna().sum()})
+  members.append(f.assign(Period=a,Underlying_return=rr).reset_index())
+ return pd.DataFrame(rows),pd.concat(members,ignore_index=True) if members else pd.DataFrame()
