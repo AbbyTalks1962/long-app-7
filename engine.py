@@ -47,3 +47,21 @@ def experiment(h,p,rules,cut,pct,short,dates,gate='STA',gate_high=False):
   rows.append({'Period end':b,'Strategy':(-1 if short else 1)*rr.mean() if len(rr) and rr.notna().all() else np.nan,'Universe':bench.mean(),'Selected':len(f),'Missing returns':rr.isna().sum()})
   members.append(f.assign(Period=a,Underlying_return=rr).reset_index())
  return pd.DataFrame(rows),pd.concat(members,ignore_index=True) if members else pd.DataFrame()
+
+# Prior-year comparisons use only records available before the screening date.
+_snapshot_v2=snapshot
+def snapshot(h,p,date):
+ p=p.copy(); p['date']=pd.to_datetime(p.date)
+ s=_snapshot_v2(h,p,date)
+ prev=h.copy(); prev['fye']=pd.to_datetime(prev.fye); prev['filed']=pd.to_datetime(prev.filed)
+ prev=prev[prev.filed<pd.Timestamp(date)]
+ prev=prev.merge(s[['fye']].rename(columns={'fye':'current_fye'}),left_on='ticker',right_index=True)
+ prev=prev[(prev.fye<prev.current_fye)&(prev.fye>=prev.current_fye-pd.Timedelta(days=550))].sort_values('fye').drop_duplicates('ticker',keep='last').set_index('ticker').reindex(s.index)
+ def div(a,b): return a/b.where(b>0)
+ s['Asset growth']=div(s.total_assets,prev.total_assets)-1
+ s['Margin growth']=div(s.gross_profit,s.sales)-div(prev.gross_profit,prev.sales)
+ s['ROA change']=s.ROA-div(prev.net_income,prev.total_assets)
+ s['Debt ratio']=div(s.total_debt,s.total_assets)
+ s['Current ratio']=div(s.current_assets,s.current_liab)
+ s['Cash conversion']=div(s.cfo,s.net_income)
+ return s.replace([np.inf,-np.inf],np.nan)
